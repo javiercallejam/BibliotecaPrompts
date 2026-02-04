@@ -1,0 +1,2880 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Biblioteca de Prompts – v3.22</title>
+  <style>
+    :root{
+      --bg: #4D5D53;
+      --panel: #141414;
+      --panel2: #1b1b1b;
+      --panel3: #202020;
+      --text: #f5f5f5;
+      --muted: rgba(255,255,255,.72);
+      --muted2: rgba(255,255,255,.55);
+      --accent: #144F45;
+      --accent2: #1a6b5b;
+      --danger: #c0392b;
+      --highlight: #f1c40f;
+      --shadow: 0 18px 44px rgba(0,0,0,.55);
+      --shadow2: 0 10px 22px rgba(0,0,0,.42);
+      --ring: rgba(241,196,15,.55);
+      --stroke: rgba(255,255,255,.10);
+      --stroke2: rgba(255,255,255,.14);
+      --radius: 18px;
+    }
+
+    /* v3.22 — UI: eliminar por completo el pseudo-badge de versión junto al título */
+    /* (La versión se mantiene solo a nivel interno: export/diagnóstico) */
+    .title::after{
+      content: none !important;
+      display: none !important;
+      padding: 0 !important;
+      border: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      margin: 0 !important;
+    }
+
+    /* v3.18 — Shell & layout (presentacional) */
+    .shell{
+      min-height:100vh;
+      position:relative;
+      padding: 18px 16px 28px;
+    }
+    .shell-bg{
+      position:fixed;
+      inset:0;
+      background:
+        radial-gradient(1200px 700px at 20% -10%, rgba(241,196,15,.10), transparent 60%),
+        radial-gradient(900px 600px at 110% 20%, rgba(20,79,69,.18), transparent 55%),
+        linear-gradient(180deg, rgba(0,0,0,.18), rgba(0,0,0,.10));
+      pointer-events:none;
+    }
+    .app{
+      position:relative;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0;
+    }
+    .content{
+      margin-top: 14px;
+    }
+
+    /* Topbar refinement */
+    .topbar{
+      position:sticky;
+      top: 14px;
+      z-index: 50;
+      border-radius: calc(var(--radius) + 6px);
+    }
+    .topbar-inner{
+      display:flex;
+      flex-direction:column;
+      gap: 12px;
+    }
+    .title{
+      display:flex;
+      align-items:baseline;
+      gap: 12px;
+      margin: 0;
+      line-height:1.05;
+    }
+    .title::after{
+      content:"";
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing:.2px;
+      color: rgba(255,255,255,.72);
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.10);
+      padding: 6px 10px;
+      border-radius: 999px;
+    }
+
+    /* Actions row: align and spacing */
+    .actions{
+      gap: 12px;
+    }
+    .search-wrap{
+      flex: 1 1 640px;
+      min-width: 520px;
+    }
+
+    /* Panel clarity */
+    .panel{
+      border-radius: calc(var(--radius) + 6px);
+    }
+    .panel-head{
+      padding: 14px 14px;
+    }
+    .panel-title{
+      font-size: 20px;
+    }
+    .panel-body{
+      padding: 2px 2px 14px;
+    }
+    .list{
+      padding: 12px 12px 16px;
+      gap: 12px;
+    }
+    .row-v2{
+      border-radius: 18px;
+      padding: 14px 14px;
+      background: rgba(255,255,255,.065);
+      border: 1px solid rgba(255,255,255,.11);
+    }
+    .row-v2:hover{
+      background: rgba(255,255,255,.10);
+      border-color: rgba(255,255,255,.16);
+      transform: translateY(-1px);
+    }
+    .row-v2.selected{
+      background: rgba(20,79,69,.22);
+      border-color: rgba(20,79,69,.35);
+      outline: 3px solid rgba(20,79,69,.55);
+    }
+    .row-v2.search-active{
+      outline: 3px solid var(--highlight);
+      background: rgba(241,196,15,.12);
+    }
+
+    /* Stronger readable text */
+    .truncate-1{
+      font-size: 14px;
+      letter-spacing:.1px;
+    }
+    .truncate-6{
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    /* Buttons: more expressive */
+    .btn{
+      border-radius: 16px;
+      padding: 11px 16px;
+    }
+    .btn:hover{ transform: translateY(-1px); }
+    .btn:active{ transform: translateY(0px); }
+
+    .nav-btn{
+      border-radius: 18px;
+    }
+
+    /* Tooltip: better hierarchy */
+    .tooltip{
+      border-radius: 20px;
+    }
+    .tt-head{
+      font-size: 14px;
+    }
+
+    *{ box-sizing:border-box; }
+    html, body{ height:100%; }
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .hidden{ display:none !important; }
+
+    /* TOPBAR */
+    .topbar{
+      background: linear-gradient(180deg, rgba(30,30,30,.98), rgba(15,15,15,.98));
+      border: 1px solid rgba(255,255,255,.10);
+      padding: 16px 16px 14px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+    }
+    .title{
+      font-size: 34px;
+      letter-spacing: .2px;
+      font-weight: 950;
+      color: var(--highlight);
+      text-shadow: 0 2px 10px rgba(0,0,0,.70);
+    }
+    .actions{
+      display:flex;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+
+    /* BUTTONS */
+    .btn{
+      background: linear-gradient(180deg, var(--accent2), var(--accent));
+      color: #fff;
+      border: 1px solid rgba(255,255,255,.14);
+      cursor:pointer;
+      font-weight: 900;
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.24),
+        0 10px 18px rgba(0,0,0,.40);
+      transition: transform .06s ease, box-shadow .06s ease, filter .06s ease;
+    }
+    .btn:hover{
+      filter: brightness(1.04);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.24),
+        0 12px 22px rgba(0,0,0,.42);
+    }
+    .btn:active{
+      box-shadow:
+        inset 0 2px 6px rgba(0,0,0,.55),
+        0 8px 16px rgba(0,0,0,.45);
+    }
+    .btn:focus-visible{
+      outline: 3px solid var(--ring);
+      outline-offset: 2px;
+    }
+    .btn[disabled]{ opacity:.45; cursor:not-allowed; }
+
+    /* SEARCH */
+    .search-wrap{
+      flex: 1 1 560px;
+    }
+    .search-row{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      justify-content:flex-end;
+    }
+    .search-input-wrap{
+      position:relative;
+      flex: 1 1 auto;
+      min-width: 280px;
+    }
+    .search{
+      width:100%;
+      background: #f7f7f7;
+      color: #111;
+      border: 1px solid rgba(0,0,0,.16);
+      border-radius: 16px;
+      padding: 12px 48px 12px 16px;
+      font-size: 18px;
+      outline:none;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,.16);
+    }
+    .search:focus{
+      box-shadow:
+        inset 0 2px 4px rgba(0,0,0,.16),
+        0 0 0 3px rgba(241,196,15,.35);
+    }
+    .search-clear{
+      position:absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width:34px;
+      height:34px;
+      border-radius: 14px;
+      border: 1px solid rgba(0,0,0,.12);
+      background: rgba(255,255,255,.92);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      cursor:pointer;
+      font-weight: 950;
+      color:#111;
+      user-select:none;
+      box-shadow: 0 6px 14px rgba(0,0,0,.18);
+    }
+    .search-clear:hover{ filter: brightness(1.02); }
+    .search-clear:active{ transform: translateY(-50%) scale(.98); }
+
+    .search-nav{
+      display:flex;
+      align-items:center;
+      gap:10px;
+    }
+    .nav-btn{
+      width:46px;
+      height:46px;
+      border: 1px solid rgba(0,0,0,.12);
+      background: rgba(255,255,255,.90);
+      cursor:pointer;
+      font-weight: 950;
+      color:#111;
+      user-select:none;
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.35),
+        0 10px 18px rgba(0,0,0,.22);
+      transition: transform .06s ease, box-shadow .06s ease;
+    }
+    .nav-btn:hover{
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.35),
+        0 12px 22px rgba(0,0,0,.25);
+    }
+    .nav-btn:active{
+      transform: translateY(1px);
+      box-shadow:
+        inset 0 2px 6px rgba(0,0,0,.25),
+        0 8px 14px rgba(0,0,0,.25);
+    }
+    .nav-btn:focus-visible{
+      outline: 3px solid rgba(20,79,69,.55);
+      outline-offset: 2px;
+    }
+    .nav-btn[disabled]{ opacity:.4; cursor:not-allowed; }
+
+    .search-count{
+      min-width: 150px;
+      text-align:center;
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: rgba(255,255,255,.90);
+      color:#111;
+      border: 1px solid rgba(0,0,0,.12);
+      font-weight: 950;
+      font-size: 18px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.35);
+    }
+
+    /* GRID */
+    .grid3{
+      margin-top: 16px;
+      display:grid;
+      grid-template-columns: 1fr 1fr 1.25fr;
+      gap: 14px;
+    }
+
+    .panel{
+      background: linear-gradient(180deg, rgba(28,28,28,.98), rgba(12,12,12,.98));
+      border: 1px solid rgba(255,255,255,.10);
+      box-shadow: var(--shadow2), inset 0 1px 0 rgba(255,255,255,.06);
+      overflow:hidden;
+      min-height: 64vh;
+    }
+    .panel-head{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      background: rgba(20,20,20,.92);
+      border-bottom: 1px solid rgba(255,255,255,.09);
+    }
+    .panel-left-spacer{ width: 2px; }
+    .panel-title-wrap{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      flex:1;
+      min-width: 0;
+    }
+    .panel-title{
+      font-weight: 950;
+      letter-spacing:.2px;
+      color: var(--highlight);
+      text-shadow: 0 1px 6px rgba(0,0,0,.55);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sort-btn{
+      width:34px;
+      height:34px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      cursor:pointer;
+      font-weight: 950;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.12);
+      transition: transform .06s ease, background .06s ease;
+    }
+    .sort-btn:hover{ background: rgba(255,255,255,.085); }
+    .sort-btn:active{ transform: translateY(1px); }
+    .sort-btn:focus-visible{
+      outline: 3px solid rgba(241,196,15,.45);
+      outline-offset: 2px;
+    }
+
+    .panel-add{
+      margin-left:auto;
+      width:42px;
+      height:42px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: linear-gradient(180deg, var(--accent2), var(--accent));
+      color: #fff;
+      cursor:pointer;
+      font-weight: 950;
+      font-size: 22px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.22),
+        0 10px 18px rgba(0,0,0,.40);
+      transition: transform .06s ease, filter .06s ease;
+    }
+    .panel-add:hover{ filter: brightness(1.04); }
+    .panel-add:active{ transform: translateY(1px); }
+    .panel-add:focus-visible{
+      outline: 3px solid rgba(241,196,15,.45);
+      outline-offset: 2px;
+    }
+
+    .list{
+      list-style:none;
+      margin: 0;
+      display:flex;
+      flex-direction:column;
+    }
+
+    .row-v2{
+      display:grid;
+      grid-template-columns: 44px 1fr;
+      gap: 10px;
+      align-items:center;
+      cursor:pointer;
+      transition: background .12s ease, transform .05s ease, border-color .12s ease;
+    }
+    .row-v2:focus-within{
+      outline: 3px solid rgba(241,196,15,.18);
+      outline-offset: 2px;
+    }
+    .row-v2.selected{
+      outline: 3px solid rgba(20,79,69,.55);
+    }
+    .row-v2.search-active{
+      outline: 3px solid var(--highlight);
+    }
+    .row-v2.drag-over{
+      outline: 3px dashed var(--highlight);
+      background: rgba(241,196,15,.06);
+    }
+    .row-v2.search-gold{
+      outline: 3px solid var(--highlight);
+      background: rgba(241,196,15,.08);
+    }
+    .row-v2.selected.search-gold{
+      outline-color: var(--highlight);
+    }
+
+    .ctrlcol{
+      display:none;
+      align-items:center;
+      justify-content:center;
+      gap:6px;
+      flex-direction:column;
+    }
+    .row-v2.show-actions .ctrlcol{ display:flex; }
+
+    .actstack{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+      align-items:center;
+      justify-content:flex-start;
+    }
+    .actions-toggle{
+      width:28px;
+      height:28px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      cursor:pointer;
+      user-select:none;
+      font-weight: 950;
+      font-size: 14px;
+      color: var(--text);
+      transition: background .06s ease, transform .06s ease;
+    }
+    .actions-toggle:hover{ background: rgba(255,255,255,.085); }
+    .actions-toggle:active{ transform: translateY(1px); }
+
+    .handle{
+      width:28px;
+      height:28px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.08);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      cursor:grab;
+      user-select:none;
+      font-weight: 900;
+      font-size: 12px;
+    }
+    .copy{
+      width:28px;
+      height:28px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.08);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      cursor:pointer;
+      user-select:none;
+      font-weight: 900;
+      font-size: 12px;
+    }
+    .copy.ok{ outline: 3px solid rgba(20,79,69,.55); }
+    .copy.err{ outline: 3px solid rgba(231, 76, 60, .55); }
+
+    .trash{
+      width:28px;
+      height:28px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.08);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      cursor:pointer;
+      user-select:none;
+      font-weight: 900;
+      font-size: 12px;
+    }
+    .trash:hover{
+      background: rgba(192,57,43,.18);
+      border-color: rgba(192,57,43,.35);
+    }
+    .trash:active{ transform: translateY(1px); }
+
+    .truncate-1{
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      font-weight: 850;
+      color: rgba(255,255,255,.92);
+    }
+    .truncate-2{
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow:hidden;
+      white-space: pre-wrap;
+    }
+    .truncate-3{
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow:hidden;
+      white-space: pre-wrap;
+      font-size: 13px;
+    }
+    .truncate-5{
+      display:-webkit-box;
+      -webkit-line-clamp:5;
+      line-clamp: 5;
+      -webkit-box-orient:vertical;
+      overflow:hidden;
+      white-space:pre-wrap;
+    }
+    .truncate-6{
+      display:-webkit-box;
+      -webkit-line-clamp:6;
+      line-clamp: 6;
+      -webkit-box-orient:vertical;
+      overflow:hidden;
+      white-space:pre-wrap;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .hit-red{
+      color: #b10000;
+      font-weight: 900;
+    }
+
+    .txt{
+      line-height: 1.25;
+    }
+
+    /* v3.14 — Blindaje visual del match activo (snippet visible en listas) */
+    #categoriesList .row-v2.search-active .txt,
+    #subcategoriesList .row-v2.search-active .txt{
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+    }
+    #descriptionsList .row-v2.search-active .txt{
+      display: block;
+      -webkit-line-clamp: unset;
+      line-clamp: unset;
+      -webkit-box-orient: initial;
+      overflow: visible;
+    }
+
+    /* MODAL INSTRUCCIONES */
+    .modal-backdrop{
+      position:fixed;
+      inset:0;
+      background: rgba(0,0,0,.52);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      z-index: 999;
+    }
+    .modal{
+      width: min(740px, calc(100vw - 24px));
+      background: #ececec;
+      color:#111;
+      border-radius: 18px;
+      border: 1px solid rgba(0,0,0,.18);
+      box-shadow: 0 18px 42px rgba(0,0,0,.35);
+      overflow:hidden;
+    }
+    .modal-header{
+      background: #d9d9d9;
+      padding: 16px 18px;
+      font-size: 26px;
+      font-weight: 800;
+      text-align:center;
+      position:relative;
+      user-select:none;
+      letter-spacing: .2px;
+    }
+    .modal-close{
+      position:absolute;
+      right: 14px;
+      top: 12px;
+      width:34px;
+      height:34px;
+      border-radius: 14px;
+      border: 1px solid rgba(0,0,0,.14);
+      background: rgba(255,255,255,.85);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      cursor:pointer;
+      font-weight: 950;
+      color: var(--accent);
+    }
+    .modal-body{
+      padding: 16px 18px 18px;
+      max-height: 60vh;
+      overflow:auto;
+      line-height: 1.45;
+      background: #f1f1f1;
+
+    /* v3.21 — Importación avanzada: vista previa */
+    .modal-footer{
+      display:flex;
+      justify-content:flex-end;
+      gap:10px;
+      padding: 12px 18px 16px;
+      background: #ededed;
+      border-top: 1px solid rgba(0,0,0,.12);
+    }
+    .import-preview{
+      font-size: 14px;
+    }
+    .import-preview .kv{
+      display:flex;
+      justify-content:space-between;
+      gap:14px;
+      padding: 6px 0;
+      border-bottom: 1px dashed rgba(0,0,0,.14);
+    }
+    .import-preview .k{
+      opacity:.85;
+      font-weight:600;
+    }
+    .import-preview .v{
+      text-align:right;
+      opacity:.95;
+      word-break:break-word;
+      max-width: 430px;
+    }
+    .import-warn{
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: rgba(255,255,255,.7);
+      border: 1px solid rgba(0,0,0,.12);
+      border-radius: 12px;
+      font-size: 13px;
+    }
+    }
+
+    /* Instrucciones - arrastrable, redimensionable y con scroll interno */
+    #instructionsBox{
+      resize: both;
+      overflow: hidden;
+      max-width: calc(100vw - 24px);
+      max-height: calc(100vh - 24px);
+      min-width: 520px;
+      min-height: 320px;
+      display:flex;
+      flex-direction:column;
+    }
+    .ins-body ul{ margin: 10px 0 14px 18px; }
+
+    /* Unified ADD/EDIT Overlay */
+    .edit-overlay{
+      position:fixed;
+      inset:0;
+      background: rgba(0,0,0,.52);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      z-index: 1000;
+    }
+    .edit-card{
+      width: min(840px, calc(100vw - 24px));
+      background: #f1f1f1;
+      color:#111;
+      border-radius: 20px;
+      border: 1px solid rgba(0,0,0,.18);
+      box-shadow: 0 18px 42px rgba(0,0,0,.35);
+      overflow:auto;
+      resize: none;
+      max-width: calc(100vw - 24px);
+      min-width: 460px;
+      min-height: 320px;
+      max-height: calc(100vh - 24px);
+      position:relative;
+      display:flex;
+      flex-direction:column;
+    }
+
+    .edit-card.maxed{
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      width: calc(100vw - 24px);
+      height: calc(100vh - 24px);
+      max-width: calc(100vw - 24px);
+      max-height: calc(100vh - 24px);
+      border-radius: 16px;
+      overflow: hidden;
+      z-index: 10001;
+    }
+    .edit-card.maxed .edit-body{
+      height: calc(100% - 112px);
+    }
+    .edit-card.maxed #editTextarea{
+      height: 100%;
+      width: 100%;
+      resize: none;
+    }
+    .edit-top{
+      background: #dedede;
+      padding: 12px 14px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      user-select:none;
+      cursor: grab;
+      border-bottom: 1px solid rgba(0,0,0,.08);
+    }
+    .titlewrap .tt{
+      font-weight: 950;
+      font-size: 18px;
+      letter-spacing: .2px;
+    }
+    .icons{ display:flex; gap:8px; align-items:center; }
+    .icon-btn{
+      width:34px;
+      height:34px;
+      border-radius: 14px;
+      border: 1px solid rgba(0,0,0,.14);
+      background: #fff;
+      color: var(--accent);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      cursor:pointer;
+      user-select:none;
+      font-weight: 950;
+      font-size: 14px;
+      transition: transform .06s ease, filter .06s ease;
+    }
+    .icon-btn:hover{ filter: brightness(1.03); }
+    .icon-btn:active{ transform: translateY(1px); }
+    .edit-body{
+      padding: 12px 14px;
+      display:flex;
+      flex-direction:column;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+    #editTextarea{
+      width:100%;
+      min-height: 220px;
+      resize: vertical;
+      border-radius: 14px;
+      border: 1px solid rgba(0,0,0,.18);
+      padding: 12px 12px;
+      font-size: 15px;
+      line-height: 1.45;
+      outline:none;
+      background: #fff;
+      color:#111;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+    #editTextarea:focus{
+      box-shadow: 0 0 0 3px rgba(20,79,69,.18);
+    }
+    .edit-footer{
+      display:flex;
+      justify-content:flex-end;
+      gap:10px;
+      padding: 12px 14px 14px;
+      background: #e6e6e6;
+      border-top: 1px solid rgba(0,0,0,.08);
+    }
+
+    /* TOOLTIP (hover + pinned) */
+    .tooltip{
+      position:fixed;
+      z-index: 1200;
+      background: rgba(20,20,20,.98);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,.12);
+      box-shadow: var(--shadow);
+      width: 420px;
+      display:flex;
+      flex-direction:column;
+      resize: vertical;
+      overflow: hidden;
+      min-height: 140px;
+      max-height: calc(100vh - 24px);
+    }
+    .tooltip[aria-hidden="true"]{ display:none; }
+    .tt-head{
+      padding: 10px 12px;
+      background: rgba(255,255,255,.06);
+      border-bottom: 1px solid rgba(255,255,255,.10);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      cursor: grab;
+      user-select:none;
+      font-weight: 950;
+      letter-spacing: .2px;
+    }
+    .tt-body{
+      padding: 10px 12px 12px;
+      color: var(--muted);
+      overflow:auto;
+      white-space: pre-wrap;
+      line-height: 1.45;
+      font-size: 14px;
+      flex: 1 1 auto;
+    }
+    .tt-actions{ display:flex; gap:8px; }
+
+    .tt-grip{
+      height: 16px;
+      flex: 0 0 16px;
+      display:flex;
+      align-items:center;
+      justify-content:flex-end;
+      padding: 0 10px 6px 10px;
+      user-select:none;
+      cursor: ns-resize;
+      background: rgba(255,255,255,.03);
+      border-top: 1px solid rgba(255,255,255,.06);
+      border-bottom-left-radius: 18px;
+      border-bottom-right-radius: 18px;
+    }
+    .tt-grip::before{
+      content:"";
+      width: 38px;
+      height: 6px;
+      border-radius: 6px;
+      background: rgba(255,255,255,.18);
+      box-shadow: inset 0 1px 0 rgba(0,0,0,.35);
+    }
+
+    /* Tooltip buttons */
+    .tt-btn{
+      width:34px;
+      height:34px;
+      border-radius:12px;
+      border: 1px solid rgba(241,196,15,.35);
+      background: rgba(255,255,255,.92);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      cursor:pointer;
+      font-weight:950;
+      user-select:none;
+      color: var(--accent);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.55);
+      transition: transform .06s ease, filter .06s ease;
+    }
+    .tt-btn:hover{ filter: brightness(1.02); }
+    .tt-btn:active{ transform: translateY(1px); }
+
+    /* Responsive */
+    @media (max-width: 980px){
+      .grid3{ grid-template-columns: 1fr; }
+      .search-wrap{ min-width: 260px; flex: 1 1 auto; }
+      .topbar{ padding: 14px; }
+      .title{ font-size: 30px; }
+    }
+  
+    /* v3.20 — Banner carga JSON (externo o archivo local en modo file://) */
+    #jsonLoadBanner{
+      display:none;
+      position: sticky;
+      top: 0;
+      z-index: 10000;
+      background: linear-gradient(180deg, rgba(140,80,40,.95), rgba(90,55,30,.95));
+      border-bottom: 1px solid rgba(255,255,255,.12);
+      box-shadow: 0 10px 22px rgba(0,0,0,.32);
+    }
+    #jsonLoadBanner .json-wrap{
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 10px 14px;
+      display:flex;
+      gap: 12px;
+      align-items:center;
+      justify-content:space-between;
+    }
+    #jsonLoadBanner .json-msg{
+      color: rgba(255,255,255,.92);
+      font-weight: 850;
+      font-size: 14px;
+      line-height: 1.25;
+    }
+    #jsonLoadBanner .json-sub{
+      display:block;
+      margin-top: 2px;
+      color: rgba(255,255,255,.78);
+      font-weight: 650;
+      font-size: 12px;
+    }
+    #jsonLoadBanner .json-ok{
+      border: 1px solid rgba(255,255,255,.18);
+      background: rgba(255,255,255,.90);
+      color:#111;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-weight: 950;
+      cursor:pointer;
+      user-select:none;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.45);
+    }
+    #jsonLoadBanner .json-ok:hover{ filter: brightness(1.02); }
+    #jsonLoadBanner .json-ok:active{ transform: translateY(1px); }
+    #jsonLoadBanner .json-ok:focus-visible{
+      outline: 3px solid rgba(241,196,15,.45);
+      outline-offset: 2px;
+    }
+</style>
+</head>
+<body>
+  <div class="shell">
+
+    <!-- v3.20 — Banner carga JSON (externo o archivo local en modo file://) -->
+    <div id="jsonLoadBanner" role="status" aria-live="polite">
+      <div class="json-wrap">
+        <div class="json-msg" id="jsonLoadMsg">
+          Problemas al cargar el JSON externo.
+          <span class="json-sub" id="jsonLoadSub">Se mantiene la biblioteca previa (si existe). En caso contrario, se carga vacía.</span>
+        </div>
+        <button class="json-ok" id="jsonLoadPick" type="button" style="display:none;">Seleccionar JSON</button>
+        <input id="jsonStartupFile" type="file" accept=".json,application/json" style="display:none;" />
+        <button class="json-ok" id="jsonLoadOk" type="button">OK</button>
+      </div>
+    </div>
+
+    <div class="shell-bg" aria-hidden="true"></div>
+
+  <div class="app">
+    <header class="topbar">
+<div class="topbar-inner">
+      <div class="title">Biblioteca de Prompts</div>
+
+      <div class="actions">
+        <button id="exportBtn" class="btn">Exportar</button>
+        <button id="importBtn" class="btn">Importar</button>
+        <input id="importFile" type="file" accept="application/json" class="hidden" />
+
+        <button id="undoBtn" class="btn" disabled>Deshacer</button>
+        <button id="instructionsBtn" class="btn">Instrucciones</button>
+
+        <div class="search-wrap">
+          <div class="search-row">
+            <div class="search-input-wrap">
+              <input id="searchInput" class="search" type="text" placeholder="Buscar (mín. 3 letras)..." />
+              <div id="searchClear" class="search-clear" title="Borrar búsqueda">✕</div>
+            </div>
+
+            <div class="search-nav">
+              <button id="prevHitBtn" class="nav-btn" title="Anterior coincidencia (↑)">↑</button>
+              <button id="nextHitBtn" class="nav-btn" title="Siguiente coincidencia (↓)">↓</button>
+              <div id="searchCount" class="search-count">0/0</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    
+      </div>
+    </header>
+
+    <div class="content">
+    <main class="grid3">
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-left-spacer"></div>
+          <div class="panel-title-wrap">
+            <div class="panel-title">Categorías</div>
+            <button id="sortCatsBtn" class="sort-btn" title="Ordenar A→Z / Z→A">⇅</button>
+          </div>
+          <button class="panel-add" title="Añadir" onclick="openAdd('category')">+</button>
+        </div>
+        <div class="panel-body"><ul id="categoriesList" class="list"></ul></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-left-spacer"></div>
+          <div class="panel-title-wrap">
+            <div class="panel-title">Subcategorías</div>
+            <button id="sortSubsBtn" class="sort-btn" title="Ordenar A→Z / Z→A">⇅</button>
+          </div>
+          <button class="panel-add" title="Añadir" onclick="openAdd('subcategory')">+</button>
+        </div>
+        <div class="panel-body"><ul id="subcategoriesList" class="list"></ul></div>
+      </section>
+
+      <section class="panel" id="descriptionsPanel">
+        <div class="panel-head">
+          <div class="panel-left-spacer"></div>
+          <div class="panel-title-wrap">
+            <div class="panel-title">Descripciones</div>
+            <button id="sortDescsBtn" class="sort-btn" title="Ordenar A→Z / Z→A">⇅</button>
+          </div>
+          <button class="panel-add" title="Añadir" onclick="openAdd('description')">+</button>
+        </div>
+        <div class="panel-body"><ul id="descriptionsList" class="list"></ul></div>
+      </section>
+    </main>
+    </div>
+
+  </div>
+
+  <!-- MODAL INSTRUCCIONES -->
+  <div id="instructionsModal" class="modal-backdrop hidden">
+    <div class="modal" id="instructionsBox">
+      <div class="modal-header" id="instructionsHeader">
+        INSTRUCCIONES
+        <span class="modal-close" onclick="closeInstructions()">✕</span>
+      </div>
+      <div class="modal-body ins-body" id="instructionsBody">
+        <p><b>📚 Biblioteca de Prompts</b> organiza tu contenido en 3 niveles:</p>
+        <ul>
+          <li><b>Categorías</b>: el nivel superior (temas principales).</li>
+          <li><b>Subcategorías</b>: agrupaciones dentro de una categoría.</li>
+          <li><b>Descripciones</b>: el texto completo del prompt (o notas) dentro de una subcategoría.</li>
+        </ul>
+
+        <p><b>🧭 Navegación</b></p>
+        <ul>
+          <li>Haz click en una <b>Categoría</b> para ver sus subcategorías.</li>
+          <li>Haz click en una <b>Subcategoría</b> para ver sus descripciones.</li>
+          <li>En <b>Descripciones</b>, puedes ver un resumen y abrir el contenido completo.</li>
+        </ul>
+
+        <p><b>➕ Altas / ✏️ Edición</b></p>
+        <ul>
+          <li>Botón <b>+</b>: añade un nuevo elemento en el panel correspondiente.</li>
+          <li><b>Doble click</b> sobre un elemento para editarlo.</li>
+          <li>En el editor puedes <b>copiar</b>, <b>maximizar</b> y <b>cerrar</b> desde los iconos superiores.</li>
+          <li>El editor es <b>redimensionable</b>: arrastra desde la esquina inferior derecha.</li>
+          <li>Si el texto es largo, tendrás <b>scroll</b> para navegar.</li>
+        </ul>
+
+        <p><b>↕️ Reordenación (Drag & Drop)</b></p>
+        <ul>
+          <li>Usa el icono <b>⋮⋮</b> para arrastrar y reordenar.</li>
+          <li>La reordenación funciona <b>dentro del mismo nivel</b>:
+            <ul>
+              <li>Categorías entre categorías.</li>
+              <li>Subcategorías entre subcategorías (de la categoría actual).</li>
+              <li>Descripciones entre descripciones (de la subcategoría actual).</li>
+            </ul>
+          </li>
+        </ul>
+
+        <p><b>🔎 Buscador</b></p>
+        <ul>
+          <li>Escribe al menos <b>3 letras</b>.</li>
+          <li>Se muestran coincidencias como <b>1/N</b>, <b>2/N</b>…</li>
+          <li>Solo la coincidencia activa se marca en <b>rojo</b> (solo la palabra).</li>
+          <li>La <b>Categoría / Subcategoría / Descripción</b> que contiene la coincidencia activa se marca con borde <b>dorado</b> (amarillo de títulos).</li>
+          <li>Usa las flechas <b>↑</b> y <b>↓</b> para ir a la anterior/siguiente coincidencia.</li>
+        </ul>
+
+        <p><b>💾 Guardado y exportación</b></p>
+        <ul>
+          <li>La biblioteca se guarda automáticamente en tu navegador (<b>localStorage</b>).</li>
+          <li><b>Exportar</b>: descarga un JSON con el contenido actual.</li>
+          <li><b>Importar</b>: carga un JSON y reemplaza el contenido actual.</li>
+          <li><b>Deshacer</b>: revierte el último cambio.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unified ADD/EDIT Overlay -->
+  <div id="editOverlay" class="edit-overlay hidden">
+    <div id="editCard" class="edit-card">
+      <div class="edit-top" id="editTop">
+        <div class="titlewrap">
+          <span class="tt" id="editTitle">Editar</span>
+        </div>
+        <div class="icons">
+          <div id="copyBtn" class="icon-btn" title="Copiar">⧉</div>
+          <div id="maxBtn" class="icon-btn" title="Maximizar / restaurar">⤢</div>
+          <div id="closeBtn" class="icon-btn" title="Cerrar">✕</div>
+        </div>
+      </div>
+
+      <div class="edit-body">
+        <textarea id="editTextarea" spellcheck="false"></textarea>
+      </div>
+
+      <div class="edit-footer">
+        <button id="cancelBtn" class="btn">Cancelar</button>
+        <button id="clearBtn" class="btn">Borrar</button>
+        <button id="saveBtn" class="btn">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOOLTIP (hover + pinned) -->
+  <div id="descTooltip" class="tooltip" aria-hidden="true">
+    <div class="tt-head" id="ttHeader">
+      <div>Descripción</div>
+      <div class="tt-actions">
+        <div id="ttCopy" class="tt-btn" title="Copiar">⧉</div>
+        <div id="ttPin" class="tt-btn" title="Fijar / soltar">📌</div>
+        <div id="ttClose" class="tt-btn" title="Cerrar">✕</div>
+      </div>
+    </div>
+    <div id="ttBody" class="tt-body"></div>
+    <div class="tt-grip" title="Arrastra para ampliar hacia abajo"></div>
+  </div>
+
+
+  <!-- MODAL IMPORTACIÓN AVANZADA (v3.21) -->
+  <div id="importPreviewModal" class="modal-backdrop hidden">
+    <div class="modal" id="importPreviewBox">
+      <div class="modal-header" id="importPreviewHeader">
+        IMPORTAR JSON — VISTA PREVIA
+        <span class="modal-close" onclick="closeImportPreview()">✕</span>
+      </div>
+      <div class="modal-body" id="importPreviewBody">
+        <div id="importPreviewInfo" class="import-preview"></div>
+        <div class="import-warn">
+          <b>Atención:</b> al aplicar la importación se sobrescribirá la biblioteca actual (se guardará también en localStorage).
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeImportPreview()">Cancelar</button>
+        <button class="btn" id="applyImportBtn">Aplicar importación</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* =========================
+   ESTADO + STORAGE
+========================= */
+const KEY="biblioteca_prompts_state";
+const DATA_VERSION=1;
+
+const SEED_KEY="biblioteca_prompts_seeded_v3_3";
+
+/* v3.6 — control de confirmación de exportación (una vez por acción) */
+let __exportConfirmShown = false;
+
+const INITIAL_STATE = {
+  "meta": { "version": 1 },
+  "categories": [
+    {
+      "id": "b0f6f8a3-6d8d-4e07-8d39-2d3d2d0d19a7",
+      "title": "Explicación narrativa",
+      "subcategories": [
+        {
+          "id": "d2a6c0f6-64d2-4d26-9c74-667e64a2bb52",
+          "title": "Películas",
+          "descriptions": [
+            {
+              "id": "b4aa5841-7f77-4c56-8f40-7b8b2a9bf17c",
+              "text": "Tu misión es elaborar una sinopsis narrativa exhaustiva y meticulosamente cronológica de la película proporcionada. La explicación debe ser tan pormenorizada que un lector que no haya visto la película pueda comprender a cabalidad cada desarrollo, giro argumental y motivación de los personajes. Narra todo lo que sucede desde el inicio hasta el final, incluyendo las interacciones cruciales, los diálogos significativos, los conflictos centrales y las subtramas relevantes. Es imperativo que cada evento sea presentado en el orden temporal exacto en que ocurre en pantalla. Además, si hay algo que necesita ser explicado - ya sea un antecedente de un personaje, una relación compleja, una referencia cultural, un concepto particular de la trama o el impacto de una decisión clave - debes proporcionarlo de forma clara y concisa dentro del flujo de la narración, sin añadir opiniones personales ni valoraciones."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "4c4b3393-8d19-4d51-8e2f-fc03893ad8df",
+      "title": "Explicación de finales",
+      "subcategories": [
+        {
+          "id": "de3c7fd2-1a61-4a60-9c1c-0b4a0b7d1f06",
+          "title": "Películas",
+          "descriptions": [
+            {
+              "id": "7b9b7c9e-93c9-4b20-9c94-92f741a9b62b",
+              "text": "Explica el final de la película indicada con máximo detalle y claridad, sin opiniones. Desglosa:\n1) qué ocurre en los últimos 15-20 minutos\n2) qué significa cada revelación\n3) motivaciones de personajes\n4) dudas frecuentes (si las hay)\n5) interpretación más coherente con lo mostrado"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "af2f7c18-8a6a-4a32-a8af-5710ff81d8e5",
+      "title": "Gestión de proyectos TI",
+      "subcategories": [
+        {
+          "id": "f73f8f2e-7f0c-4f7f-8c2c-3cf3c1d35a18",
+          "title": "PMO",
+          "descriptions": [
+            {
+              "id": "0a39a2c8-5d9e-49b9-b8c9-1c5c8b95a0d1",
+              "text": "Actúa como un experto senior en Gestión de Proyectos TI, Gobierno IT y diseño de modelos de PMO en entornos financieros regulados (banca y asset management). Tu misión es revisar el documento proporcionado y proponer mejoras concretas para elevar la calidad a un 9/10 o superior. Evalúa: estructura, coherencia, profundidad, riesgos, vacíos, redundancias, alineación con buenas prácticas (PMI, PRINCE2, ITIL). Devuelve:\n- Diagnóstico crítico por secciones\n- Lista priorizada de mejoras (impacto/ esfuerzo)\n- Texto reescrito de las secciones críticas (manteniendo el estilo)\n- Recomendaciones finales y nota final (0-10)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "f6d9b6e9-4e4b-4d0c-94b1-fc9abbd9a0f8",
+      "title": "Desarrollo web",
+      "subcategories": [
+        {
+          "id": "4b6e3d9a-9c3d-4f83-a7a9-0f5d1c3a2b11",
+          "title": "Evolución app existente",
+          "descriptions": [
+            {
+              "id": "b8dfc8a7-5b1f-4e45-80e8-7f6f2f7f2b13",
+              "text": "Quiero evolucionar una aplicación web existente.\nReglas obligatorias:\n- No romper ninguna funcionalidad existente.\n- Evolucionar siempre sobre el código actual, nunca reescribir bloques completos.\n- Mantener todos los IDs, funciones, estado global e inicialización existentes.\n- Prohibido crear estructuras paralelas si ya existe equivalente.\n- No refactorizar, limpiar ni reorganizar código si no se pide.\n- Entregar siempre el HTML completo y funcional.\n\nAntes de modificar nada:\n- Analiza el código y respeta estrictamente su arquitectura.\n\nEntrada:\n- Pegaré aquí el HTML completo actual.\n\nSalida:\n- Debes devolver el HTML completo con las modificaciones solicitadas, sin texto adicional."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b4c55b71-7f9e-4f8a-89ac-4b7d8c0d2e70",
+      "title": "Marketing / RRSS",
+      "subcategories": [
+        {
+          "id": "c4f1d9c3-6d75-4c1a-b4ef-0a94f0a7b8b1",
+          "title": "Tweets virales",
+          "descriptions": [
+            {
+              "id": "b31d3c1a-8c7b-4e7e-9b0b-5b4a3c2d1e0f",
+              "text": "Actúa como creador y estratega de contenido viral en X/Twitter.\nObjetivo: transformar un contenido base en un tweet con alta probabilidad de viralidad.\nProceso:\n1) Analiza el contenido base\n2) Genera 20 ganchos/enfoques\n3) Selecciona los 3 mejores\n4) Redacta 5 versiones finales\n5) Critica y mejora la mejor versión\nFormato: listas numeradas, sin texto innecesario.\nTono: crítico, directo, sin adulación."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+};
+
+
+let appState={ meta:{version:DATA_VERSION}, categories:[] };
+let selCat=null, selSub=null;
+
+/* Buscador global */
+let searchTerm = "";
+
+/* Undo 1 paso */
+let undoSnapshot = null;
+
+/* Ordenación V3 (1=ASC, -1=DESC) */
+let sortCatsDir = 1;
+let sortSubsDir = 1;
+let sortDescsDir = 1;
+
+/* Modal context (ADD/EDIT) */
+let modalCtx = null;
+
+/* Navegación resultados búsqueda (por ocurrencia real) */
+let searchResults = [];
+let searchIndex = -1;
+let searchOccurrences = 0;
+let activeOcc = null; // ocurrencia activa (para snippet)
+
+/* DnD indices */
+let dragCatIndex=null, dragSubIndex=null, dragDescIndex=null;
+
+function reorderInPlace(arr, fromIndex, toIndex){
+  if(!Array.isArray(arr)) return;
+  if(fromIndex == null || toIndex == null) return;
+  if(fromIndex === toIndex) return;
+  if(fromIndex < 0 || toIndex < 0) return;
+  if(fromIndex >= arr.length || toIndex >= arr.length) return;
+
+  const [item] = arr.splice(fromIndex, 1);
+  const adjTo = (fromIndex < toIndex) ? (toIndex - 1) : toIndex;
+  arr.splice(adjTo, 0, item);
+}
+
+function save(){ localStorage.setItem(KEY, JSON.stringify(appState)); }
+
+function seedIfEmpty(){
+  if(appState.categories.length) return;
+  appState.categories=[{
+    id: crypto.randomUUID(),
+    title: "Productividad",
+    subcategories:[{
+      id: crypto.randomUUID(),
+      title: "Emails",
+      descriptions:[
+        { id: crypto.randomUUID(), text:"Redacta un email profesional para pedir una reunión. Incluye asunto, saludo y cierre." },
+        { id: crypto.randomUUID(), text:"Resume este hilo de correo con los puntos clave y próximas acciones." }
+      ]
+    },{
+      id: crypto.randomUUID(),
+      title: "Gestión del tiempo",
+      descriptions:[
+        { id: crypto.randomUUID(), text:"Dame un plan de 7 días para organizar mi semana con bloques de tiempo y descansos." }
+      ]
+    }]
+  },{
+    id: crypto.randomUUID(),
+    title: "Programación",
+    subcategories:[{
+      id: crypto.randomUUID(),
+      title: "JavaScript",
+      descriptions:[
+        { id: crypto.randomUUID(), text:"Explica closures con ejemplos simples y casos prácticos." }
+      ]
+    }]
+  }];
+  save();
+}
+
+function isValidState(s){
+  return s && typeof s==="object" && Array.isArray(s.categories);
+}
+
+function snapshotUndo(){
+  undoSnapshot = {
+    state: structuredClone(appState),
+    selCat, selSub,
+    searchTerm,
+    searchResults: structuredClone(searchResults),
+    searchIndex,
+    searchOccurrences
+  };
+  document.getElementById("undoBtn").disabled = false;
+}
+function doUndo(){
+  if(!undoSnapshot) return;
+  appState = undoSnapshot.state;
+  selCat = undoSnapshot.selCat;
+  selSub = undoSnapshot.selSub;
+  searchTerm = undoSnapshot.searchTerm;
+  searchResults = undoSnapshot.searchResults;
+  searchIndex = undoSnapshot.searchIndex;
+  searchOccurrences = undoSnapshot.searchOccurrences;
+  activeOcc = (searchIndex>=0 ? (searchResults[searchIndex] ?? null) : null);
+
+  undoSnapshot = null;
+  document.getElementById("undoBtn").disabled = true;
+  save();
+  render();
+  updateSearchUI();
+
+  const input = document.getElementById("searchInput");
+  if(input) input.value = searchTerm;
+}
+
+/* =========================
+   HELPERS
+========================= */
+function includesTerm(text, term){
+  if(!text || !term) return false;
+  const t=(term+"").trim().toLocaleLowerCase("es");
+  if(t.length<3) return false;
+  return (text+"").toLocaleLowerCase("es").includes(t);
+}
+function escapeHTML(s){
+  return (s ?? "").toString()
+    .replaceAll("&","&amp;")
+    .replaceAll("<","&lt;")
+    .replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;")
+    .replaceAll("'","&#039;");
+}
+function highlightAtIndex(text, idx, len){
+  const src = (text ?? "").toString();
+  const i = Number.isFinite(idx) ? idx : -1;
+  const l = Number.isFinite(len) ? len : 0;
+  if(i < 0 || l <= 0 || i + l > src.length){
+    return escapeHTML(src);
+  }
+  const before = src.slice(0, i);
+  const hit = src.slice(i, i + l);
+  const after = src.slice(i + l);
+  return escapeHTML(before) + `<span class="hit-red">${escapeHTML(hit)}</span>` + escapeHTML(after);
+}
+
+function allMatchIndexes(text, term){
+  const src = (text ?? "").toString();
+  const t = (term ?? "").toString().trim();
+  if(!t || t.length < 3) return [];
+
+  const low = src.toLocaleLowerCase("es");
+  const tlow = t.toLocaleLowerCase("es");
+
+  const out = [];
+  let i = 0;
+  while(true){
+    const idx = low.indexOf(tlow, i);
+    if(idx === -1) break;
+    out.push(idx);
+    i = idx + tlow.length;
+    if(i >= low.length) break;
+  }
+  return out;
+}
+
+function snippetAroundIndex(text, matchIndex, matchLen, windowChars=240){
+  const src = (text ?? "").toString();
+  if(matchIndex == null || matchIndex < 0) return { snippet: src, start: 0, prefixLen: 0 };
+
+  const half = Math.floor(windowChars / 2);
+  let start = Math.max(0, matchIndex - half);
+  let end = Math.min(src.length, matchIndex + matchLen + half);
+
+  const prefix = start > 0 ? "… " : "";
+  const suffix = end < src.length ? " …" : "";
+
+  const snippet = prefix + src.slice(start, end) + suffix;
+  return { snippet, start, prefixLen: prefix.length };
+}
+
+function catHasAnyMatch(cat, term){
+  if(!term || (term+"").trim().length<3) return {any:false,strong:false};
+  const any = includesTerm(cat.title, term);
+  let strong = any;
+  for(const s of (cat.subcategories||[])){
+    if(includesTerm(s.title, term)) strong=true;
+    for(const d of (s.descriptions||[])){
+      if(includesTerm(d.text, term)) strong=true;
+    }
+  }
+  return {any: (any||strong), strong};
+}
+function subHasAnyMatch(sub, term){
+  if(!term || (term+"").trim().length<3) return {any:false,strong:false};
+  const any = includesTerm(sub.title, term);
+  let strong = any;
+  for(const d of (sub.descriptions||[])){
+    if(includesTerm(d.text, term)) strong=true;
+  }
+  return {any: (any||strong), strong};
+}
+
+function buildSearchResults(){
+  searchResults=[];
+  searchIndex=-1;
+  searchOccurrences=0;
+  activeOcc=null;
+
+  const term=(searchTerm ?? "").trim();
+  if(term.length < 3) return;
+
+  appState.categories.forEach(cat=>{
+    for(const idx of allMatchIndexes(cat.title, term)){
+      searchResults.push({ type:"category", catId:cat.id, field:"title", index: idx, len: term.length });
+    }
+
+    (cat.subcategories||[]).forEach(sub=>{
+      for(const idx of allMatchIndexes(sub.title, term)){
+        searchResults.push({ type:"subcategory", catId:cat.id, subId:sub.id, field:"title", index: idx, len: term.length });
+      }
+
+      (sub.descriptions||[]).forEach(desc=>{
+        for(const idx of allMatchIndexes(desc.text, term)){
+          searchResults.push({ type:"description", catId:cat.id, subId:sub.id, descId:desc.id, field:"text", index: idx, len: term.length });
+        }
+      });
+    });
+  });
+
+  searchOccurrences = searchResults.length;
+}
+function clampSearchIndex(){
+  if(!searchResults.length){ searchIndex = -1; return; }
+  if(searchIndex < 0) searchIndex = 0;
+  if(searchIndex >= searchResults.length) searchIndex = searchResults.length - 1;
+}
+
+function jumpToResult(r){
+  if(!r) return;
+
+  activeOcc = r;
+
+  selCat = r.catId ?? selCat;
+  const cat=appState.categories.find(c=>c.id===selCat);
+  if(!cat) return;
+
+  selSub = r.subId ?? cat.subcategories?.[0]?.id ?? null;
+
+  render();
+
+  try{
+    const selector =
+      r.type==="category" ? `[data-cat-id="${r.catId}"]` :
+      (r.type==="subcategory" ? `[data-sub-id="${r.subId}"]` :
+      `[data-desc-id="${r.descId}"]`);
+    const el = document.querySelector(selector);
+    if(el) el.scrollIntoView({block:"center", behavior:"smooth"});
+  }catch(e){}
+
+  refreshTooltipForActiveOcc();
+}
+
+function getActiveResult(){
+  if(searchIndex<0) return null;
+  return searchResults[searchIndex] ?? null;
+}
+
+/* =========================
+   CLIPBOARD
+========================= */
+async function copyTextToClipboard(text, badgeEl){
+  try{
+    await navigator.clipboard.writeText((text ?? "")+"");
+    if(badgeEl){
+      badgeEl.classList.remove("err");
+      badgeEl.classList.add("ok");
+      const prev=badgeEl.textContent;
+      badgeEl.textContent="✓";
+      setTimeout(()=>{
+        badgeEl.textContent=prev;
+        badgeEl.classList.remove("ok");
+      }, 850);
+    }
+  }catch(e){
+    if(badgeEl){
+      badgeEl.classList.remove("ok");
+      badgeEl.classList.add("err");
+      const prev=badgeEl.textContent;
+      badgeEl.textContent="!";
+      setTimeout(()=>{
+        badgeEl.textContent=prev;
+        badgeEl.classList.remove("err");
+      }, 900);
+    }else{
+      alert("No se pudo copiar.");
+    }
+  }
+}
+
+/* =========================
+   v3.6 — EXPORT POST-CAMBIO (confirmación)
+========================= */
+function buildExportPayload(){
+  // v3.21: exportación con metadatos sin romper compatibilidad (el estado sigue en raíz)
+  const payload = structuredClone(appState);
+  payload.__export = {
+    app: "Biblioteca de Prompts",
+    appVersion: "v3.22",
+    dataVersion: (payload?.meta?.version ?? null),
+    exportedAt: new Date().toISOString()
+  };
+  return payload;
+}
+
+function exportJSONNow(){
+  const payload = buildExportPayload();
+  const blob=new Blob([JSON.stringify(payload,null,2)], {type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download="biblioteca_prompts_export.json";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+function confirmExportOnce(){
+  if(__exportConfirmShown) return;
+  __exportConfirmShown = true;
+  const ok = window.confirm("¿Deseas exportar el JSON actualizado ahora?");
+  // Cancelar = “Más tarde”
+  if(ok) exportJSONNow();
+}
+
+/* =========================
+   TOOLTIP (posición a la IZQUIERDA del panel de Descripciones)
+========================= */
+let ttPinned=false;
+let ttDragging=false, ttOffX=0, ttOffY=0;
+let ttHideTimer=null;
+let ttHoverDescId=null; // descId actualmente en hover para controlar visibilidad del tooltip
+
+function clampTooltipWithinViewport(){
+  const tip=document.getElementById("descTooltip");
+  if(!tip) return;
+  if(tip.getAttribute("aria-hidden")==="true") return;
+
+  const rect=tip.getBoundingClientRect();
+  const pad=12;
+
+  // Clamp posición
+  let left = rect.left;
+  let top  = rect.top;
+
+  const maxLeft = window.innerWidth - rect.width - pad;
+  const maxTop  = window.innerHeight - rect.height - pad;
+
+  if(left < pad) left = pad;
+  if(top < pad) top = pad;
+
+  if(left > maxLeft) left = Math.max(pad, maxLeft);
+  if(top > maxTop) top = Math.max(pad, maxTop);
+
+  tip.style.left = left + "px";
+  tip.style.top  = top + "px";
+
+  // Clamp altura (por si el usuario redimensiona)
+  const rect2=tip.getBoundingClientRect();
+  const maxH = Math.max(140, window.innerHeight - rect2.top - pad);
+  if(rect2.height > maxH){
+    tip.style.height = maxH + "px";
+  }
+}
+
+function setupTooltip(){
+  const tip=document.getElementById("descTooltip");
+  const body=document.getElementById("ttBody");
+  const copy=document.getElementById("ttCopy");
+  const pin=document.getElementById("ttPin");
+  const close=document.getElementById("ttClose");
+  const head=document.getElementById("ttHeader");
+
+  copy.onclick=async ()=>{
+    await copyTextToClipboard(body.textContent, copy);
+  };
+  pin.onclick=()=>{
+    ttPinned = !ttPinned;
+    pin.textContent = ttPinned ? "📍" : "📌";
+  };
+  close.onclick=()=>{
+    ttPinned=false;
+    pin.textContent="📌";
+    tip.setAttribute("aria-hidden","true");
+  };
+
+  tip.addEventListener("mouseenter", ()=>{
+    if(ttHideTimer){ clearTimeout(ttHideTimer); ttHideTimer=null; }
+  });
+  tip.addEventListener("mouseleave", ()=>{
+    hideTooltipIfNotPinnedDelayed();
+  });
+
+  head.addEventListener("mousedown",(e)=>{
+    if(e.target.classList.contains("tt-btn")) return;
+    ttDragging=true;
+    const rect=tip.getBoundingClientRect();
+    ttOffX=e.clientX-rect.left;
+    ttOffY=e.clientY-rect.top;
+  });
+
+  window.addEventListener("mousemove",(e)=>{
+    if(!ttDragging) return;
+    tip.style.left=(e.clientX-ttOffX)+"px";
+    tip.style.top=(e.clientY-ttOffY)+"px";
+  });
+
+  window.addEventListener("mouseup",()=>{
+    if(ttDragging){
+      ttDragging=false;
+      clampTooltipWithinViewport();
+    }else{
+      clampTooltipWithinViewport();
+    }
+  });
+}
+
+function positionTooltipNearDescriptions(){
+  const tip=document.getElementById("descTooltip");
+  const panel=document.getElementById("descriptionsPanel");
+  if(!panel) return;
+
+  if(ttDragging) return;
+
+  const rect = panel.getBoundingClientRect();
+  const desiredWidth = Math.min(420, window.innerWidth - 36);
+  tip.style.width = desiredWidth + "px";
+
+  const gap = 12;
+  let left = rect.left - desiredWidth - gap;
+  let top  = rect.top + 56;
+
+  if(left < 12){
+    left = rect.right + gap;
+  }
+  if(left + desiredWidth > window.innerWidth - 12){
+    left = window.innerWidth - desiredWidth - 12;
+  }
+  const maxTop = window.innerHeight - 80;
+  if(top > maxTop) top = 12;
+  if(top < 12) top = 12;
+
+  tip.style.left = left + "px";
+  tip.style.top  = top + "px";
+
+  clampTooltipWithinViewport();
+}
+
+function refreshTooltipForActiveOcc(){
+  const tip=document.getElementById("descTooltip");
+  const body=document.getElementById("ttBody");
+  if(!tip || !body) return;
+
+  if(!activeOcc || activeOcc.type!=="description"){
+    if(!ttPinned) tip.setAttribute("aria-hidden","true");
+    return;
+  }
+
+  if(!ttHoverDescId || ttHoverDescId!==activeOcc.descId){
+    if(!ttPinned) tip.setAttribute("aria-hidden","true");
+    return;
+  }
+
+  const cat=appState.categories.find(c=>c.id===activeOcc.catId);
+  const sub=cat?.subcategories?.find(s=>s.id===activeOcc.subId);
+  const desc=sub?.descriptions?.find(d=>d.id===activeOcc.descId);
+  if(!desc) return;
+
+  tip.setAttribute("aria-hidden","false");
+  const snObj = snippetAroundIndex(desc.text, activeOcc.index, activeOcc.len, 420);
+  const rel = activeOcc.index - snObj.start + snObj.prefixLen;
+  body.innerHTML = highlightAtIndex(snObj.snippet, rel, activeOcc.len);
+  positionTooltipNearDescriptions();
+}
+
+function showTooltipForRow(row){
+  const tip=document.getElementById("descTooltip");
+  const body=document.getElementById("ttBody");
+  if(!row || !row._fullTextForTooltip) return;
+
+  if(ttHideTimer){ clearTimeout(ttHideTimer); ttHideTimer=null; }
+
+  tip.setAttribute("aria-hidden","false");
+
+  const descId = row.dataset?.descId || null;
+  ttHoverDescId = descId;
+  if(activeOcc && activeOcc.type==="description" && descId && activeOcc.descId===descId){
+    const snObj = snippetAroundIndex(row._fullTextForTooltip, activeOcc.index, activeOcc.len, 420);
+    const rel = activeOcc.index - snObj.start + snObj.prefixLen;
+    body.innerHTML = highlightAtIndex(snObj.snippet, rel, activeOcc.len);
+  }else{
+    body.textContent = row._fullTextForTooltip;
+  }
+
+  positionTooltipNearDescriptions();
+}
+
+function hideTooltipIfNotPinnedDelayed(){
+  if(ttPinned) return;
+  const tip=document.getElementById("descTooltip");
+  if(ttHideTimer) clearTimeout(ttHideTimer);
+  ttHideTimer = setTimeout(()=>{
+    if(!ttPinned) tip.setAttribute("aria-hidden","true");
+  }, 120);
+}
+
+window.addEventListener("resize", ()=>{
+  const tip=document.getElementById("descTooltip");
+  if(tip.getAttribute("aria-hidden")==="false"){
+    positionTooltipNearDescriptions();
+  }
+});
+window.addEventListener("scroll", ()=>{
+  const tip=document.getElementById("descTooltip");
+  if(tip.getAttribute("aria-hidden")==="false"){
+    positionTooltipNearDescriptions();
+  }
+});
+
+/* =========================
+   UNIFIED MODAL (ADD/EDIT)
+========================= */
+function openUnifiedModal(){
+  document.getElementById("editOverlay").classList.remove("hidden");
+}
+
+function openAdd(type){
+  if(type==="category"){
+    modalCtx = { mode:"add", type, target:{} };
+    window.openUnifiedModal("Añadir categoría", "");
+  }
+  if(type==="subcategory"){
+    if(!selCat) return alert("Selecciona una categoría.");
+    modalCtx = { mode:"add", type, target:{catId: selCat} };
+    window.openUnifiedModal("Añadir subcategoría", "");
+  }
+  if(type==="description"){
+    if(!selCat || !selSub) return alert("Selecciona una subcategoría.");
+    modalCtx = { mode:"add", type, target:{catId: selCat, subId: selSub} };
+    window.openUnifiedModal("Añadir descripción", "");
+  }
+}
+function openEdit(type, ref){
+  if(type==="category"){
+    modalCtx = { mode:"edit", type, target:{id: ref.id} };
+    window.openUnifiedModal("Editar categoría", ref.title ?? "");
+  }
+  if(type==="subcategory"){
+    modalCtx = { mode:"edit", type, target:{id: ref.id} };
+    window.openUnifiedModal("Editar subcategoría", ref.title ?? "");
+  }
+  if(type==="description"){
+    modalCtx = { mode:"edit", type, target:{id: ref.id} };
+    window.openUnifiedModal("Editar descripción", ref.text ?? "");
+  }
+}
+(function bindUnifiedModal(){
+  const modal=document.getElementById("editOverlay");
+  const card=document.getElementById("editCard");
+  const top=document.getElementById("editTop");
+  const title=document.getElementById("editTitle");
+  const ta=document.getElementById("editTextarea");
+
+  const closeBtn=document.getElementById("closeBtn");
+  const cancelBtn=document.getElementById("cancelBtn");
+  const clearBtn=document.getElementById("clearBtn");
+  const maxBtn=document.getElementById("maxBtn");
+  const copyBtn=document.getElementById("copyBtn");
+  const saveBtn=document.getElementById("saveBtn");
+
+  window.openUnifiedModal = function(t, val){
+    __exportConfirmShown = false;
+    modal.classList.remove("hidden");
+    setTimeout(()=>ta.focus(), 0);
+    title.textContent=t;
+    ta.value=val ?? "";
+  };
+
+  function closeModal(){
+    modal.classList.add("hidden");
+    modalCtx = null;
+  }
+
+  async function copyNow(){
+    await copyTextToClipboard(ta.value, copyBtn);
+  }
+
+  function toggleMax(){
+    card.classList.toggle("maxed");
+    maxBtn.textContent = card.classList.contains("maxed") ? "⤡" : "⤢";
+  }
+
+  function saveNow(){
+    if(!modalCtx) return closeModal();
+    const value = (ta.value ?? "").trim();
+
+    snapshotUndo();
+
+    if(modalCtx.mode==="add"){
+      if(modalCtx.type==="category"){
+        if(!value) return alert("Escribe un nombre para la categoría.");
+        appState.categories.push({ id: crypto.randomUUID(), title: value, subcategories:[] });
+        selCat = appState.categories.at(-1).id;
+        selSub = null;
+      }
+      if(modalCtx.type==="subcategory"){
+        if(!value) return alert("Escribe un nombre para la subcategoría.");
+        const cat=appState.categories.find(c=>c.id===modalCtx.target.catId);
+        if(!cat) return closeModal();
+        cat.subcategories.push({ id: crypto.randomUUID(), title: value, descriptions:[] });
+        selSub = cat.subcategories.at(-1).id;
+      }
+      if(modalCtx.type==="description"){
+        if(!value) return alert("Escribe una descripción.");
+        const cat=appState.categories.find(c=>c.id===modalCtx.target.catId);
+        const sub=cat?.subcategories.find(s=>s.id===modalCtx.target.subId);
+        if(!sub) return closeModal();
+        sub.descriptions.push({ id: crypto.randomUUID(), text: value });
+      }
+    }
+
+    if(modalCtx.mode==="edit"){
+      if(modalCtx.type==="category"){
+        const cat=appState.categories.find(c=>c.id===modalCtx.target.id);
+        if(!cat) return closeModal();
+        if(!value) return alert("El nombre no puede estar vacío.");
+        cat.title=value;
+      }
+      if(modalCtx.type==="subcategory"){
+        const cat=appState.categories.find(c=>c.id===selCat);
+        const sub=cat?.subcategories.find(s=>s.id===modalCtx.target.id);
+        if(!sub) return closeModal();
+        if(!value) return alert("El nombre no puede estar vacío.");
+        sub.title=value;
+      }
+      if(modalCtx.type==="description"){
+        const cat=appState.categories.find(c=>c.id===selCat);
+        const sub=cat?.subcategories.find(s=>s.id===selSub);
+        const desc=sub?.descriptions.find(d=>d.id===modalCtx.target.id);
+        if(!desc) return closeModal();
+        if(!value) return alert("La descripción no puede estar vacía.");
+        desc.text=value;
+      }
+    }
+
+    save();
+    render();
+    rebuildSearchAfterEdit();
+
+    confirmExportOnce();
+
+    closeModal();
+  }
+
+  function rebuildSearchAfterEdit(){
+    const term=(searchTerm ?? "").trim();
+    if(term.length >= 3){
+      buildSearchResults();
+      clampSearchIndex();
+      activeOcc = (searchIndex>=0 ? (searchResults[searchIndex] ?? null) : null);
+      updateSearchUI();
+      render();
+      refreshTooltipForActiveOcc();
+    }else{
+      updateSearchUI();
+    }
+  }
+
+  closeBtn.onclick=closeModal;
+  cancelBtn.onclick=closeModal;
+  clearBtn.onclick=()=>{ ta.value=""; ta.focus(); };
+  maxBtn.onclick=toggleMax;
+  copyBtn.onclick=copyNow;
+  saveBtn.onclick=saveNow;
+
+  let dragging=false, offX=0, offY=0;
+  top.addEventListener("mousedown",(e)=>{
+    if(e.target.classList.contains("icon-btn")) return;
+    dragging=true;
+    const rect=card.getBoundingClientRect();
+    offX=e.clientX-rect.left;
+    offY=e.clientY-rect.top;
+    card.style.position="fixed";
+  });
+  window.addEventListener("mousemove",(e)=>{
+    if(!dragging) return;
+    card.style.left=(e.clientX-offX)+"px";
+    card.style.top=(e.clientY-offY)+"px";
+  });
+  window.addEventListener("mouseup",()=>dragging=false);
+
+  modal.addEventListener("mousedown",(e)=>{
+    if(e.target===modal) closeModal();
+  });
+})();
+
+/* =========================
+   IMPORT / EXPORT
+========================= */
+function escapeHtml(str){
+  return String(str ?? "")
+    .replaceAll("&","&amp;")
+    .replaceAll("<","&lt;")
+    .replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;")
+    .replaceAll("'","&#39;");
+}
+
+let __pendingImport = null;
+
+function summarizeStateForPreview(s){
+  const cats = Array.isArray(s?.categories) ? s.categories.length : 0;
+  let subs = 0, descs = 0;
+  if(Array.isArray(s?.categories)){
+    for(const c of s.categories){
+      if(Array.isArray(c?.subcategories)){
+        subs += c.subcategories.length;
+        for(const sc of c.subcategories){
+          if(Array.isArray(sc?.descriptions)) descs += sc.descriptions.length;
+        }
+      }
+    }
+  }
+  return {cats, subs, descs};
+}
+
+function normalizeImportedPayload(parsed){
+  // Formato 1: estado directo (compatible)
+  if(isValidState(parsed)){
+    const meta = parsed?.__export ?? null;
+    return { state: parsed, exportMeta: meta, format: "root" };
+  }
+  // Formato 2: wrapper { state: {...}, __export / __bp_meta ... }
+  if(parsed && typeof parsed==="object" && isValidState(parsed.state)){
+    const meta = parsed.__export ?? parsed.__bp_meta ?? null;
+    return { state: parsed.state, exportMeta: meta, format: "wrapper" };
+  }
+  return null;
+}
+
+function openImportPreview(){
+  const modal=document.getElementById("importPreviewModal");
+  modal.classList.remove("hidden");
+}
+function closeImportPreview(){
+  const modal=document.getElementById("importPreviewModal");
+  modal.classList.add("hidden");
+  __pendingImport = null;
+}
+
+function renderImportPreview(info){
+  const el=document.getElementById("importPreviewInfo");
+  const s=info.state;
+  const exp=info.exportMeta || {};
+  const counts = summarizeStateForPreview(s);
+
+  const currentDataVer = appState?.meta?.version ?? null;
+  const incomingDataVer = (exp.dataVersion ?? s?.meta?.version ?? null);
+
+  const rows = [
+    ["Archivo", info.fileName],
+    ["Formato", info.format==="wrapper" ? "Wrapper (state + meta)" : "Estado (root)"],
+    ["App origen", (exp.appVersion ?? "—")],
+    ["Data version", incomingDataVer===null ? "—" : String(incomingDataVer)],
+    ["Exportado", (exp.exportedAt ?? "—")],
+    ["Categorías", String(counts.cats)],
+    ["Subcategorías", String(counts.subs)],
+    ["Descripciones", String(counts.descs)],
+    ["Data version actual", currentDataVer===null ? "—" : String(currentDataVer)]
+  ];
+
+  let html = "";
+  for(const [k,v] of rows){
+    html += '<div class="kv"><div class="k">'+escapeHtml(k)+'</div><div class="v">'+escapeHtml(v)+'</div></div>';
+  }
+
+  // Aviso suave si parece incompatible por versión
+  if(currentDataVer!==null && incomingDataVer!==null && String(currentDataVer)!==String(incomingDataVer)){
+    html += '<div class="import-warn" style="margin-top:12px;"><b>Aviso:</b> la versión de datos del JSON ('+escapeHtml(String(incomingDataVer))+') es distinta de la actual ('+escapeHtml(String(currentDataVer))+'). La importación seguirá siendo posible, pero revísala con atención.</div>';
+  }
+
+  el.innerHTML = html;
+}
+
+function bindImportExport(){
+  const exportBtn=document.getElementById("exportBtn");
+  const importBtn=document.getElementById("importBtn");
+  const importFile=document.getElementById("importFile");
+  const applyBtn=document.getElementById("applyImportBtn");
+
+  exportBtn.onclick=exportJSONNow;
+
+  importBtn.onclick=()=>{
+    // v3.21: importación con vista previa y confirmación
+    importFile.click();
+  };
+
+  applyBtn.onclick=()=>{
+    if(!__pendingImport) return;
+    try{
+      const incoming = structuredClone(__pendingImport.state);
+      // No persistimos metadatos de exportación dentro del estado
+      if(incoming && typeof incoming==="object") delete incoming.__export;
+
+      if(!isValidState(incoming)) return alert("JSON inválido.");
+      snapshotUndo();
+      appState=incoming;
+      selCat=appState.categories[0]?.id ?? null;
+      selSub=appState.categories[0]?.subcategories?.[0]?.id ?? null;
+      save();
+      render();
+      buildSearchResults();
+      clampSearchIndex();
+      activeOcc = (searchIndex>=0 ? (searchResults[searchIndex] ?? null) : null);
+      updateSearchUI();
+      refreshTooltipForActiveOcc();
+      closeImportPreview();
+    }catch(err){
+      alert("Error al aplicar la importación.");
+      closeImportPreview();
+    }
+  };
+
+  importFile.onchange=(e)=>{
+    const file=e.target.files?.[0];
+    if(!file) return;
+    const reader=new FileReader();
+    reader.onload=()=>{
+      try{
+        const parsed=JSON.parse(reader.result);
+        const norm = normalizeImportedPayload(parsed);
+        if(!norm) return alert("JSON inválido.");
+        __pendingImport = { ...norm, fileName: file.name };
+        renderImportPreview(__pendingImport);
+        openImportPreview();
+      }catch(err){
+        alert("Error al importar JSON.");
+      }finally{
+        importFile.value="";
+      }
+    };
+    reader.readAsText(file);
+  };
+}
+/* =========================
+   SEARCH (AUTO + FLECHAS + 1/10)
+========================= */
+function bindSearch(){
+  const input=document.getElementById("searchInput");
+  const clear=document.getElementById("searchClear");
+  const prevBtn=document.getElementById("prevHitBtn");
+  const nextBtn=document.getElementById("nextHitBtn");
+
+  const applyNow=()=>{
+    const raw=(input.value ?? "").trim();
+    if(raw.length < 3){
+      searchTerm="";
+      searchResults=[];
+      searchIndex=-1;
+      searchOccurrences=0;
+      activeOcc=null;
+      updateSearchUI();
+      render();
+      refreshTooltipForActiveOcc();
+      return;
+    }
+
+    searchTerm=raw;
+    buildSearchResults();
+    if(searchResults.length){
+      searchIndex = 0;
+      jumpToResult(searchResults[0]);
+    }else{
+      searchIndex = -1;
+      activeOcc=null;
+      render();
+      refreshTooltipForActiveOcc();
+    }
+    updateSearchUI();
+  };
+
+  input.addEventListener("input", ()=>{
+    clearTimeout(input._t);
+    input._t=setTimeout(applyNow, 160);
+  });
+
+  input.addEventListener("keydown",(e)=>{
+    if(e.key==="Enter"){
+      clearTimeout(input._t);
+      applyNow();
+    }
+    if(e.key==="Escape"){
+      input.value="";
+      searchTerm="";
+      searchResults=[];
+      searchIndex=-1;
+      searchOccurrences=0;
+      activeOcc=null;
+      updateSearchUI();
+      render();
+      refreshTooltipForActiveOcc();
+    }
+    if(e.key==="ArrowDown"){
+      if(!searchResults.length) return;
+      e.preventDefault();
+      goNext();
+    }
+    if(e.key==="ArrowUp"){
+      if(!searchResults.length) return;
+      e.preventDefault();
+      goPrev();
+    }
+  });
+
+  clear.onclick=()=>{
+    input.value="";
+    searchTerm="";
+    searchResults=[];
+    searchIndex=-1;
+    searchOccurrences=0;
+    activeOcc=null;
+    updateSearchUI();
+    render();
+    refreshTooltipForActiveOcc();
+    input.focus();
+  };
+
+  function goNext(){
+    if(!searchResults.length) return;
+    searchIndex = (searchIndex + 1) % searchResults.length;
+    jumpToResult(searchResults[searchIndex]);
+    updateSearchUI();
+  }
+  function goPrev(){
+    if(!searchResults.length) return;
+    searchIndex = (searchIndex - 1 + searchResults.length) % searchResults.length;
+    jumpToResult(searchResults[searchIndex]);
+    updateSearchUI();
+  }
+
+  prevBtn.onclick=goPrev;
+  nextBtn.onclick=goNext;
+}
+
+function updateSearchUI(){
+  const countEl=document.getElementById("searchCount");
+  const prevBtn=document.getElementById("prevHitBtn");
+  const nextBtn=document.getElementById("nextHitBtn");
+
+  const term=(searchTerm ?? "").trim();
+  const ok = term.length >= 3;
+
+  if(!ok){
+    countEl.textContent="0/0";
+    prevBtn.disabled=true;
+    nextBtn.disabled=true;
+    return;
+  }
+
+  const total = searchResults.length;
+  if(!total){
+    countEl.textContent="0/0";
+    prevBtn.disabled=true;
+    nextBtn.disabled=true;
+    return;
+  }
+
+  prevBtn.disabled=false;
+  nextBtn.disabled=false;
+
+  const pos = Math.max(0, searchIndex) + 1;
+  countEl.textContent = `${pos}/${total}`;
+}
+
+/* =========================
+   HEADER BTNS
+========================= */
+function bindHeaderButtons(){
+  document.getElementById("undoBtn").onclick=doUndo;
+  document.getElementById("instructionsBtn").onclick=openInstructions;
+}
+
+/* =========================
+   SORT
+========================= */
+function bindSortButtons(){
+  const catsBtn=document.getElementById("sortCatsBtn");
+  const subsBtn=document.getElementById("sortSubsBtn");
+  const descsBtn=document.getElementById("sortDescsBtn");
+
+  if(catsBtn){
+    catsBtn.onclick=()=>{
+      if(!appState.categories?.length) return;
+      snapshotUndo();
+      sortCatsDir *= -1;
+      appState.categories.sort((a,b)=>{
+        const A=((a.title ?? a.name ?? "")+"").toLocaleLowerCase("es");
+        const B=((b.title ?? b.name ?? "")+"").toLocaleLowerCase("es");
+        return sortCatsDir * A.localeCompare(B, "es", { sensitivity:"base" });
+      });
+      save();
+      render();
+      updateSearchUI();
+      refreshTooltipForActiveOcc();
+    };
+  }
+
+  if(subsBtn){
+    subsBtn.onclick=()=>{
+      const cat=appState.categories.find(c=>c.id===selCat);
+      if(!cat || !cat.subcategories?.length) return;
+      snapshotUndo();
+      sortSubsDir *= -1;
+      cat.subcategories.sort((a,b)=>{
+        const A=((a.title ?? a.name ?? "")+"").toLocaleLowerCase("es");
+        const B=((b.title ?? b.name ?? "")+"").toLocaleLowerCase("es");
+        return sortSubsDir * A.localeCompare(B, "es", { sensitivity:"base" });
+      });
+      save();
+      render();
+      updateSearchUI();
+      refreshTooltipForActiveOcc();
+    };
+  }
+
+  if(descsBtn){
+    descsBtn.onclick=()=>{
+      const cat=appState.categories.find(c=>c.id===selCat);
+      const sub=cat?.subcategories.find(s=>s.id===selSub);
+      if(!sub || !sub.descriptions?.length) return;
+      snapshotUndo();
+      sortDescsDir *= -1;
+      sub.descriptions.sort((a,b)=>{
+        const A=((a.text ?? a.title ?? "")+"").toLocaleLowerCase("es");
+        const B=((b.text ?? b.title ?? "")+"").toLocaleLowerCase("es");
+        return sortDescsDir * A.localeCompare(B, "es", { sensitivity:"base" });
+      });
+      save();
+      renderDescs();
+      updateSearchUI();
+      refreshTooltipForActiveOcc();
+    };
+  }
+}
+
+/* =========================
+   INSTRUCCIONES
+========================= */
+function openInstructions(){
+  const modal=document.getElementById("instructionsModal");
+  const box=document.getElementById("instructionsBox");
+
+  box.style.position="relative";
+  box.style.left="";
+  box.style.top="";
+
+  modal.classList.remove("hidden");
+}
+function closeInstructions(){
+  document.getElementById("instructionsModal").classList.add("hidden");
+}
+
+function setupInstructionsModalDrag(){
+  const modal=document.getElementById("instructionsModal");
+  const box=document.getElementById("instructionsBox");
+  const header=document.getElementById("instructionsHeader");
+
+  let dragging=false, offX=0, offY=0;
+
+  header.addEventListener("mousedown",(e)=>{
+    if(e.target.classList.contains("modal-close")) return;
+    dragging=true;
+    const rect=box.getBoundingClientRect();
+    offX=e.clientX-rect.left;
+    offY=e.clientY-rect.top;
+    box.style.position="fixed";
+  });
+
+  window.addEventListener("mousemove",(e)=>{
+    if(!dragging) return;
+    box.style.left=(e.clientX-offX)+"px";
+    box.style.top=(e.clientY-offY)+"px";
+  });
+
+  window.addEventListener("mouseup",()=>dragging=false);
+
+  modal.addEventListener("mousedown",(e)=>{
+    if(e.target===modal) closeInstructions();
+  });
+}
+
+/* =========================
+   CRUD
+========================= */
+function delCat(catId){
+  const idx=appState.categories.findIndex(c=>c.id===catId);
+  if(idx<0) return;
+  if(!confirm("¿Eliminar categoría y todo su contenido?")) return;
+  snapshotUndo();
+  appState.categories.splice(idx,1);
+  selCat=appState.categories[0]?.id ?? null;
+  selSub=appState.categories[0]?.subcategories?.[0]?.id ?? null;
+  save();
+  render();
+  if((searchTerm ?? "").trim().length>=3){
+    buildSearchResults(); clampSearchIndex(); activeOcc=(searchIndex>=0?searchResults[searchIndex]:null); updateSearchUI();
+    refreshTooltipForActiveOcc();
+  }
+}
+function delSub(subId){
+  const cat=appState.categories.find(c=>c.id===selCat);
+  if(!cat) return;
+  const idx=cat.subcategories.findIndex(s=>s.id===subId);
+  if(idx<0) return;
+  if(!confirm("¿Eliminar subcategoría y sus descripciones?")) return;
+  snapshotUndo();
+  cat.subcategories.splice(idx,1);
+  selSub=cat.subcategories[0]?.id ?? null;
+  save();
+  render();
+  if((searchTerm ?? "").trim().length>=3){
+    buildSearchResults(); clampSearchIndex(); activeOcc=(searchIndex>=0?searchResults[searchIndex]:null); updateSearchUI();
+    refreshTooltipForActiveOcc();
+  }
+}
+function delDesc(descId){
+  const cat=appState.categories.find(c=>c.id===selCat);
+  const sub=cat?.subcategories.find(s=>s.id===selSub);
+  if(!sub) return;
+  const idx=sub.descriptions.findIndex(d=>d.id===descId);
+  if(idx<0) return;
+  if(!confirm("¿Eliminar descripción?")) return;
+  snapshotUndo();
+  sub.descriptions.splice(idx,1);
+  save();
+  render();
+  if((searchTerm ?? "").trim().length>=3){
+    buildSearchResults(); clampSearchIndex(); activeOcc=(searchIndex>=0?searchResults[searchIndex]:null); updateSearchUI();
+    refreshTooltipForActiveOcc();
+  }
+}
+
+
+/* =========================
+   v3.20 — CARGA AUTOMÁTICA JSON EXTERNO (sustituye SIEMPRE si carga OK)
+   Ruta relativa (requiere servir por HTTP: Live Server / servidor)
+========================= */
+const EXTERNAL_JSON_URL = "./Json/biblioteca_prompts_export.json";
+
+function showJsonLoadBanner(message){
+  const banner = document.getElementById("jsonLoadBanner");
+  const msg = document.getElementById("jsonLoadMsg");
+  const sub = document.getElementById("jsonLoadSub");
+  if(msg) msg.firstChild.textContent = message;
+  if(sub) sub.textContent = "Se mantiene la biblioteca previa (si existe). En caso contrario, se carga vacía.";
+  if(banner) banner.style.display = "block";
+}
+function hideJsonLoadBanner(){
+  const banner = document.getElementById("jsonLoadBanner");
+  if(banner) banner.style.display = "none";
+}
+
+async function tryLoadExternalJSONAndApply(){
+  const res = await fetch(EXTERNAL_JSON_URL, { cache: "no-store" });
+  if(!res.ok) throw new Error(`HTTP ${res.status}`);
+  const parsed = await res.json();
+  if(!isValidState(parsed)) throw new Error("JSON inválido (estructura no compatible)");
+  appState = parsed;
+  save();
+}
+
+/* =========================
+   INIT
+========================= */
+async function init(){
+  let loaded = false;
+  const saved = localStorage.getItem(KEY);
+  if(saved){
+    try{
+      const parsed = JSON.parse(saved);
+      if(isValidState(parsed)){
+        appState = parsed;
+        loaded = true;
+      }
+    }catch(e){}
+  }
+  if(!loaded){
+    // v3.20: si no hay biblioteca previa guardada, se parte de biblioteca vacía
+    appState = { meta:{ version: DATA_VERSION }, categories: [] };
+    save();
+  }
+
+  // v3.20: cargar automáticamente JSON externo si estamos en HTTP(S); en file:// se ofrece carga manual
+  const __isFileProto = (location && location.protocol === "file:");
+  if(__isFileProto){
+    // En modo file:// el fetch relativo suele fallar por CORS. Se permite cargar un JSON exportado manualmente.
+    showJsonLoadBanner("Modo archivo (file://) detectado. No se puede cargar el JSON externo automáticamente.");
+    const sub = document.getElementById("jsonLoadSub");
+    if(sub) sub.textContent = "Selecciona un JSON exportado para cargar la biblioteca. Si no, se mantiene la biblioteca previa (si existe) o queda vacía.";
+  }else{
+    try{
+      await tryLoadExternalJSONAndApply();
+    }catch(err){
+      // Si falla, se mantiene la biblioteca previa (o vacía si no había nada)
+      showJsonLoadBanner(`Problemas al cargar el JSON externo (${EXTERNAL_JSON_URL}). Motivo: ${err.message}.`);
+    }
+  }
+
+  selCat = appState.categories[0]?.id ?? null;
+  selSub = appState.categories[0]?.subcategories?.[0]?.id ?? null;
+
+  bindImportExport();
+  bindSearch();
+  bindHeaderButtons();
+  bindSortButtons();
+  setupInstructionsModalDrag();
+  setupTooltip();
+
+  const __jsonOk=document.getElementById("jsonLoadOk");
+  if(__jsonOk) __jsonOk.onclick=hideJsonLoadBanner;
+
+  // v3.20 — carga manual de JSON en modo file:// desde banner
+  const __jsonPick=document.getElementById("jsonLoadPick");
+  const __jsonFile=document.getElementById("jsonStartupFile");
+  if(__jsonPick && __jsonFile){
+    const __isFileProto = (location && location.protocol === "file:");
+    __jsonPick.style.display = __isFileProto ? "inline-flex" : "none";
+    __jsonPick.onclick=()=>{ __jsonFile.click(); };
+    __jsonFile.onchange=()=>{
+      const file = __jsonFile.files && __jsonFile.files[0];
+      if(!file) return;
+      const reader = new FileReader();
+      reader.onload=()=>{
+        try{
+          const parsed = JSON.parse(reader.result);
+          if(!isValidState(parsed)) throw new Error("JSON inválido (estructura no compatible)");
+          appState = parsed;
+          save();
+
+          selCat = appState.categories[0]?.id ?? null;
+          selSub = appState.categories[0]?.subcategories?.[0]?.id ?? null;
+
+          hideJsonLoadBanner();
+          render();
+          updateSearchUI();
+          refreshTooltipForActiveOcc();
+        }catch(err){
+          alert("Error al cargar el JSON: " + (err && err.message ? err.message : "desconocido"));
+        }finally{
+          __jsonFile.value="";
+        }
+      };
+      reader.readAsText(file);
+    };
+  }
+
+  render();
+  updateSearchUI();
+  refreshTooltipForActiveOcc();
+}
+window.addEventListener("load", init);
+
+/* =========================
+   RENDER
+========================= */
+function render(){
+  renderCats();
+  renderSubs();
+  renderDescs();
+}
+function renderCats(){
+  const list = document.getElementById("categoriesList");
+  list.innerHTML="";
+
+  const active = getActiveResult();
+
+  appState.categories.forEach((c,idx)=>{
+    const li=document.createElement("li");
+    li.className="row-v2 " + (c.id===selCat ? "selected" : "");
+    li.dataset.catId = c.id;
+    li.title = c.title;
+
+    li.ondragover=(e)=>{
+      if(dragCatIndex==null) return;
+      e.preventDefault();
+      li.classList.add("drag-over");
+    };
+    li.ondragleave=()=>li.classList.remove("drag-over");
+    li.ondrop=(e)=>{
+      e.preventDefault();
+      li.classList.remove("drag-over");
+      if(dragCatIndex==null) return;
+      const from=dragCatIndex, to=idx;
+      if(from===to) return;
+      snapshotUndo();
+      reorderInPlace(appState.categories, from, to);
+      save();
+      render();
+      refreshTooltipForActiveOcc();
+    };
+
+    const mm = catHasAnyMatch(c, searchTerm);
+    if(mm.any) li.classList.add("search-hit");
+    if(mm.strong) li.classList.add("search-hit-strong");
+
+    if(active){
+      if(active.catId===c.id) li.classList.add("search-gold");
+      if(active.type==="category" && active.catId===c.id) li.classList.add("search-active");
+    }
+
+    li.onclick=()=>{
+      selCat=c.id;
+      selSub=c.subcategories?.[0]?.id ?? null;
+      render();
+      refreshTooltipForActiveOcc();
+    };
+
+    li.ondblclick=(e)=>{
+      e.stopPropagation();
+      openEdit('category', c);
+    };
+
+    const ctrl=document.createElement("div");
+    ctrl.className="ctrlcol";
+
+    const handle=document.createElement("div");
+    handle.className="handle";
+    handle.title="Arrastrar";
+    handle.innerHTML="⋮⋮";
+    handle.draggable=true;
+    handle.ondragstart=()=>dragCatIndex=idx;
+    handle.ondragend=()=>dragCatIndex=null;
+
+    ctrl.append(handle);
+
+    const del=document.createElement("div");
+    del.className="trash";
+    del.title="Eliminar categoría";
+    del.textContent="🗑";
+    del.onclick=(e)=>{
+      e.stopPropagation();
+      delCat(c.id);
+    };
+    ctrl.append(del);
+
+    const text=document.createElement("div");
+    text.className="txt truncate-1";
+    const _term = (searchTerm ?? "").trim();
+    const _ok = _term.length >= 3;
+    if(activeOcc && activeOcc.type==="category" && activeOcc.catId===c.id && _ok){
+      const snObj = snippetAroundIndex(c.title, activeOcc.index, activeOcc.len, 120);
+      const rel = activeOcc.index - snObj.start + (snObj.prefixLen || 0);
+      text.innerHTML = highlightAtIndex(snObj.snippet, rel, activeOcc.len);
+    }else{
+      text.textContent = c.title;
+    }
+
+    const stack=document.createElement("div");
+    stack.className="actstack";
+
+    const toggle=document.createElement("div");
+    toggle.className="actions-toggle";
+    toggle.title="Acciones";
+    toggle.textContent="⋮";
+    toggle.onclick=(e)=>{ e.stopPropagation(); li.classList.toggle("show-actions"); };
+
+    stack.append(toggle, ctrl);
+
+    li.append(stack, text);
+    list.appendChild(li);
+  });
+}
+
+function renderSubs(){
+  const list = document.getElementById("subcategoriesList");
+  list.innerHTML="";
+
+  const cat=appState.categories.find(c=>c.id===selCat);
+  if(!cat) return;
+
+  const active = getActiveResult();
+
+  cat.subcategories.forEach((s,idx)=>{
+    const li=document.createElement("li");
+    li.className="row-v2 " + (s.id===selSub ? "selected" : "");
+    li.dataset.subId = s.id;
+    li.title = s.title;
+
+    li.ondragover=(e)=>{
+      if(dragSubIndex==null) return;
+      e.preventDefault();
+      li.classList.add("drag-over");
+    };
+    li.ondragleave=()=>li.classList.remove("drag-over");
+    li.ondrop=(e)=>{
+      e.preventDefault();
+      li.classList.remove("drag-over");
+      if(dragSubIndex==null) return;
+      const from=dragSubIndex, to=idx;
+      if(from===to) return;
+      const cat=appState.categories.find(c=>c.id===selCat);
+      if(!cat) return;
+      snapshotUndo();
+      reorderInPlace(cat.subcategories, from, to);
+      save();
+      render();
+      refreshTooltipForActiveOcc();
+    };
+
+    const mm = subHasAnyMatch(s, searchTerm);
+    if(mm.any) li.classList.add("search-hit");
+    if(mm.strong) li.classList.add("search-hit-strong");
+
+    if(active){
+      if(active.subId===s.id) li.classList.add("search-gold");
+      if(active.type==="subcategory" && active.subId===s.id) li.classList.add("search-active");
+    }
+
+    li.onclick=()=>{
+      selSub=s.id;
+      render();
+      refreshTooltipForActiveOcc();
+    };
+
+    li.ondblclick=(e)=>{
+      e.stopPropagation();
+      openEdit('subcategory', s);
+    };
+
+    const ctrl=document.createElement("div");
+    ctrl.className="ctrlcol";
+
+    const handle=document.createElement("div");
+    handle.className="handle";
+    handle.title="Arrastrar";
+    handle.innerHTML="⋮⋮";
+    handle.draggable=true;
+    handle.ondragstart=()=>dragSubIndex=idx;
+    handle.ondragend=()=>dragSubIndex=null;
+
+    ctrl.append(handle);
+
+    const del=document.createElement("div");
+    del.className="trash";
+    del.title="Eliminar subcategoría";
+    del.textContent="🗑";
+    del.onclick=(e)=>{
+      e.stopPropagation();
+      delSub(s.id);
+    };
+    ctrl.append(del);
+
+    const text=document.createElement("div");
+    text.className="txt truncate-1";
+    const _term = (searchTerm ?? "").trim();
+    const _ok = _term.length >= 3;
+    if(activeOcc && activeOcc.type==="subcategory" && activeOcc.subId===s.id && _ok){
+      const snObj = snippetAroundIndex(s.title, activeOcc.index, activeOcc.len, 120);
+      const rel = activeOcc.index - snObj.start + (snObj.prefixLen || 0);
+      text.innerHTML = highlightAtIndex(snObj.snippet, rel, activeOcc.len);
+    }else{
+      text.textContent = s.title;
+    }
+
+    const stack=document.createElement("div");
+    stack.className="actstack";
+
+    const toggle=document.createElement("div");
+    toggle.className="actions-toggle";
+    toggle.title="Acciones";
+    toggle.textContent="⋮";
+    toggle.onclick=(e)=>{ e.stopPropagation(); li.classList.toggle("show-actions"); };
+
+    stack.append(toggle, ctrl);
+
+    li.append(stack, text);
+    list.appendChild(li);
+  });
+}
+
+function renderDescs(){
+  const list = document.getElementById("descriptionsList");
+  list.innerHTML="";
+
+  const cat=appState.categories.find(c=>c.id===selCat);
+  const sub=cat?.subcategories.find(s=>s.id===selSub);
+  if(!sub) return;
+
+  const active = getActiveResult();
+
+  sub.descriptions.forEach((d,idx)=>{
+    const li=document.createElement("li");
+    li.className="row-v2";
+    li.dataset.descId = d.id;
+
+    li.ondragover=(e)=>{
+      if(dragDescIndex==null) return;
+      e.preventDefault();
+      li.classList.add("drag-over");
+    };
+    li.ondragleave=()=>li.classList.remove("drag-over");
+    li.ondrop=(e)=>{
+      e.preventDefault();
+      li.classList.remove("drag-over");
+      if(dragDescIndex==null) return;
+      const from=dragDescIndex, to=idx;
+      if(from===to) return;
+      const cat=appState.categories.find(c=>c.id===selCat);
+      const sub=cat?.subcategories.find(s=>s.id===selSub);
+      if(!sub) return;
+      snapshotUndo();
+      reorderInPlace(sub.descriptions, from, to);
+      save();
+      renderDescs();
+      refreshTooltipForActiveOcc();
+    };
+
+    if(active && active.type==="description" && active.descId===d.id){
+      li.classList.add("search-gold");
+      li.classList.add("search-active");
+    }
+
+    li.ondblclick=(e)=>{
+      e.stopPropagation();
+      openEdit('description', d);
+    };
+
+    const ctrl=document.createElement("div");
+    ctrl.className="ctrlcol";
+
+    const handle=document.createElement("div");
+    handle.className="handle";
+    handle.title="Arrastrar";
+    handle.innerHTML="⋮⋮";
+    handle.draggable=true;
+    handle.ondragstart=()=>dragDescIndex=idx;
+    handle.ondragend=()=>dragDescIndex=null;
+
+    const copy=document.createElement("div");
+    copy.className="copy";
+    copy.title="Copiar";
+    copy.textContent="⧉";
+    copy.onclick=async (e)=>{
+      e.stopPropagation();
+      await copyTextToClipboard(d.text, copy);
+    };
+
+    ctrl.append(handle, copy);
+
+    const text=document.createElement("div");
+    text.className="txt truncate-6";
+
+    if(activeOcc && activeOcc.type==="description" && activeOcc.descId===d.id){
+      const snObj = snippetAroundIndex(d.text, activeOcc.index, activeOcc.len, 320);
+      const rel = activeOcc.index - snObj.start + (snObj.prefixLen || 0);
+      text.innerHTML = highlightAtIndex(snObj.snippet, rel, activeOcc.len);
+    }else{
+      text.textContent = d.text;
+    }
+
+    li._fullTextForTooltip = d.text;
+    li.onmouseenter=()=>{ showTooltipForRow(li); };
+    li.onmouseleave=()=>{ ttHoverDescId=null; hideTooltipIfNotPinnedDelayed(); };
+    li.onclick=()=>{ showTooltipForRow(li); };
+
+    const del=document.createElement("div");
+    del.className="trash";
+    del.title="Eliminar descripción";
+    del.textContent="🗑";
+    del.onclick=(e)=>{
+      e.stopPropagation();
+      delDesc(d.id);
+    };
+
+    ctrl.append(del);
+
+    const stack=document.createElement("div");
+    stack.className="actstack";
+
+    const toggle=document.createElement("div");
+    toggle.className="actions-toggle";
+    toggle.title="Acciones";
+    toggle.textContent="⋮";
+    toggle.onclick=(e)=>{ e.stopPropagation(); li.classList.toggle("show-actions"); };
+
+    stack.append(toggle, ctrl);
+
+    li.append(stack, text);
+    list.appendChild(li);
+  });
+}
+</script>
+  </div>
+</body>
+</html>
